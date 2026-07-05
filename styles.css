@@ -1,0 +1,843 @@
+  /* ==========================================================================
+     1. DESIGN TOKENS — the single source of truth for color, type, spacing.
+     Everything else in this stylesheet reads from these custom properties.
+     ========================================================================== */
+  :root {
+    /* --- Base surfaces (near-black foundation with a warm, red-tinted cast) --- */
+    --bg-primary:      #0A0808;
+    --bg-secondary:    #100C0C;
+    --bg-elevated:      #1A1313;
+    --bg-elevated-hover:#241A1A;
+
+    /* --- Borders & dividers (warm, faintly red-tinted neutrals) --- */
+    --border-subtle:   rgba(239, 68, 68, 0.12);
+    --border-strong:   rgba(239, 68, 68, 0.30);
+
+    /* --- Text (warm off-whites/greys so they sit comfortably against red) --- */
+    --text-primary:    #F5EFEF;
+    --text-secondary:  #AA9B9B;
+    --text-muted:      #6E5F5F;
+
+    /* --- Accent gradient: deep maroon -> crimson -> rose, plus a hot-red
+           "glow" pop used sparingly for "terminal" / status highlights --- */
+    --accent-crimson:  #7F1D1D;
+    --accent-red:      #DC2626;
+    --accent-rose:     #F43F5E;
+    --accent-glow:     #FF5757;
+    --accent-green:    #22C55E;
+
+    --gradient-brand:  linear-gradient(135deg, var(--accent-crimson) 0%, var(--accent-red) 55%, var(--accent-rose) 100%);
+    --gradient-text:   linear-gradient(90deg, #FCA5A5, #EF4444 55%, #FF5757);
+
+    /* --- Typography --- */
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* --- Layout --- */
+    --container-w: 1180px;
+    --nav-h: 76px;
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --radius-full: 999px;
+
+    /* --- Motion --- */
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-fast: 180ms var(--ease);
+    --transition-base: 300ms var(--ease);
+
+    /* --- Shadows --- */
+    --shadow-glow: 0 0 0 1px rgba(239,68,68,0.18), 0 12px 40px -8px rgba(220,38,38,0.40);
+    --shadow-card: 0 4px 24px -8px rgba(0,0,0,0.5);
+  }
+
+  /* ==========================================================================
+     2. RESET & BASE — minimal, opinionated reset for consistent rendering.
+     ========================================================================== */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--nav-h) + 16px); /* keeps anchored sections clear of the sticky navbar */
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(220,38,38,0.20), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 0%, rgba(244,63,94,0.12), transparent);
+    background-attachment: fixed;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  img { max-width: 100%; display: block; }
+  a { color: inherit; text-decoration: none; }
+  ul { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+  h1, h2, h3, h4 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+
+  /* Visible focus ring for keyboard users — accessibility floor, not optional */
+  :focus-visible {
+    outline: 2px solid var(--accent-glow);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Respect users who've asked the OS for less motion */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* ==========================================================================
+     3. UTILITIES — small reusable helpers
+     ========================================================================== */
+  .container {
+    width: 100%;
+    max-width: var(--container-w);
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 2.5rem);
+  }
+
+  .section { padding-block: clamp(4.5rem, 9vw, 7.5rem); position: relative; }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--accent-glow);
+    background: rgba(255, 87, 87, 0.08);
+    border: 1px solid rgba(255, 87, 87, 0.28);
+    padding: 0.35rem 0.85rem;
+    border-radius: var(--radius-full);
+    margin-bottom: 1.25rem;
+  }
+
+  .section-heading { font-size: clamp(1.9rem, 3.4vw, 2.6rem); margin-bottom: 0.75rem; }
+  .section-sub { color: var(--text-secondary); max-width: 620px; font-size: 1.05rem; }
+  .section-head { margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
+
+  .gradient-text {
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0.85rem 1.6rem;
+    border-radius: var(--radius-full);
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+    white-space: nowrap;
+  }
+  .btn svg { width: 1.1em; height: 1.1em; flex-shrink: 0; }
+  .btn-primary {
+    background: var(--gradient-brand);
+    color: #fff;
+    box-shadow: 0 8px 24px -6px rgba(220, 38, 38, 0.55);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 12px 32px -6px rgba(220, 38, 38, 0.7); }
+  .btn-secondary {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-secondary:hover { transform: translateY(-2px); background: var(--bg-elevated-hover); border-color: var(--accent-red); }
+  .btn-small { padding: 0.55rem 1.1rem; font-size: 0.85rem; }
+
+  /* ==========================================================================
+     4. NAVBAR
+     ========================================================================== */
+  .navbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    background: rgba(11, 15, 25, 0.55);
+    border-bottom: 1px solid transparent;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: background var(--transition-base), border-color var(--transition-base);
+  }
+  .navbar.is-scrolled {
+    background: rgba(11, 15, 25, 0.85);
+    border-bottom-color: var(--border-subtle);
+  }
+  .nav-inner {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 1.02rem;
+    color: var(--text-primary);
+    letter-spacing: -0.01em;
+    padding: 0.5rem 1rem 0.5rem 0.8rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    transition: border-color var(--transition-base), box-shadow var(--transition-base), background var(--transition-base), transform var(--transition-fast);
+  }
+  .logo:hover {
+    border-color: var(--accent-red);
+    background: var(--bg-elevated-hover);
+    box-shadow: 0 6px 22px -6px rgba(220,38,38,0.5);
+    transform: translateY(-1px);
+  }
+  .logo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 0 3px rgba(34,197,94,0.18), 0 0 8px rgba(34,197,94,0.6);
+    flex-shrink: 0;
+    animation: blink 2.4s ease-in-out infinite;
+  }
+  .logo .bracket { color: var(--accent-red); text-shadow: 0 0 12px rgba(220,38,38,0.55); }
+  .logo .dot { color: var(--accent-glow); text-shadow: 0 0 12px rgba(255,87,87,0.65); }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2.25rem;
+  }
+  .nav-links a {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    position: relative;
+    padding: 0.4rem 0.1rem;
+    transition: color var(--transition-fast);
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    left: 0; bottom: -2px;
+    width: 0%;
+    height: 2px;
+    background: var(--gradient-brand);
+    border-radius: 2px;
+    transition: width var(--transition-base);
+  }
+  .nav-links a:hover,
+  .nav-links a.is-active { color: var(--text-primary); }
+  .nav-links a:hover::after,
+  .nav-links a.is-active::after { width: 100%; }
+
+  .nav-actions { display: flex; align-items: center; gap: 1rem; }
+
+  /* Hamburger — hidden on desktop, shown on mobile below */
+  .nav-toggle {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-sm);
+  }
+  .nav-toggle span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: var(--text-primary);
+    border-radius: 2px;
+    transition: transform var(--transition-base), opacity var(--transition-base);
+  }
+  .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+  /* ==========================================================================
+     5. HERO
+     ========================================================================== */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding-top: var(--nav-h);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Ambient floating gradient blobs behind the hero content */
+  .hero-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.35;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .hero-blob--1 { width: 420px; height: 420px; background: var(--accent-red); top: -10%; right: -8%; animation: float 12s ease-in-out infinite; }
+  .hero-blob--2 { width: 320px; height: 320px; background: var(--accent-crimson); bottom: -10%; left: -6%; animation: float 14s ease-in-out infinite reverse; }
+
+  .hero-inner {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    align-items: center;
+    gap: clamp(2.5rem, 6vw, 5rem);
+  }
+
+  .hero-greeting {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    color: var(--accent-glow);
+    font-size: 0.85rem;
+    font-weight: 500;
+    background: rgba(255, 87, 87, 0.08);
+    border: 1px solid rgba(255, 87, 87, 0.25);
+    padding: 0.5rem 1rem;
+    border-radius: var(--radius-full);
+    margin-bottom: 1.25rem;
+    text-shadow: 0 0 14px rgba(255,87,87,0.4);
+  }
+  .hero-greeting .wave {
+    display: inline-block;
+    font-size: 1.05rem;
+    transform-origin: 70% 70%;
+    animation: wave 2.4s ease-in-out infinite;
+  }
+
+  .hero-headline {
+    font-size: clamp(2.4rem, 5vw, 3.6rem);
+    margin-bottom: 1.1rem;
+  }
+
+  /* Terminal-style typewriter line — the page's signature interactive element,
+     cycling through short statements typed by JavaScript at the bottom of the page */
+  .hero-terminal {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    padding: 0.65rem 1rem;
+    border-radius: var(--radius-sm);
+    margin-bottom: 1.6rem;
+    min-height: 2.7rem;
+  }
+  .hero-terminal .prompt { color: var(--accent-green); font-weight: 600; }
+  .hero-terminal .cursor {
+    display: inline-block;
+    width: 8px; height: 1.1em;
+    background: var(--accent-glow);
+    margin-left: 2px;
+    animation: blink 1s step-end infinite;
+  }
+
+  .hero-bio {
+    color: var(--text-secondary);
+    font-size: 1.08rem;
+    max-width: 540px;
+    margin-bottom: 2.1rem;
+  }
+
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2.5rem; }
+
+  .hero-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .hero-fact {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-secondary);
+  }
+
+  /* --- Avatar --- */
+  .hero-visual { position: relative; display: flex; justify-content: center; perspective: 900px; }
+
+  /* Canvas painted by js/script.js — a lightweight canvas-2D stand-in for the
+     React Bits "LightRays" effect (that original uses WebGL via the `ogl`
+     library; this site stays dependency-free, so the same idea — soft beams
+     fanning from above, leaning gently toward the pointer — is drawn frame by
+     frame in plain 2D instead). Sits above the blobs, below the hero content. */
+  .light-rays {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    mix-blend-mode: screen;
+  }
+  .avatar-wrap {
+    position: relative;
+    width: clamp(230px, 24vw, 310px);
+    aspect-ratio: 1 / 1;
+    /* Pointer-tracking tilt, written into these custom props by js/script.js —
+       adapted from the React Bits "ProfileCard" tilt effect. Recentres itself
+       smoothly on pointer-leave via the transition below; while actively
+       tilting, js/script.js swaps in a faster linear transition instead. */
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --shine-x: 50%;
+    --shine-y: 50%;
+    transform: rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    transition: transform 500ms var(--ease);
+    will-change: transform;
+  }
+  .avatar-wrap.is-tilting { transition: transform 60ms linear; }
+  .avatar-glow {
+    position: absolute;
+    inset: -18%;
+    background: var(--gradient-brand);
+    filter: blur(50px);
+    opacity: 0.45;
+    border-radius: 50%;
+    animation: pulse 5s ease-in-out infinite;
+    z-index: 0;
+  }
+  .avatar-ring {
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent-crimson), var(--accent-red), var(--accent-rose), var(--accent-glow), var(--accent-crimson));
+    animation: spin 10s linear infinite;
+    z-index: 1;
+  }
+  .avatar-frame {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 5px solid var(--bg-primary);
+    background: var(--bg-elevated);
+    z-index: 2;
+  }
+  .avatar-frame img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* Glossy highlight that follows the pointer across the avatar — the
+     "shine" half of the ProfileCard-style tilt effect. Uses the same
+     --shine-x/--shine-y custom props the tilt engine in script.js writes. */
+  .avatar-shine {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at var(--shine-x) var(--shine-y), rgba(255,255,255,0.55), rgba(255,87,87,0.28) 35%, transparent 65%);
+    mix-blend-mode: overlay;
+    transition: opacity 300ms var(--ease);
+  }
+  .avatar-wrap:hover .avatar-shine,
+  .avatar-wrap.is-tilting .avatar-shine { opacity: 1; }
+
+  .status-badge {
+    position: absolute;
+    bottom: 6%;
+    right: -6%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    padding: 0.55rem 0.95rem;
+    border-radius: var(--radius-full);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    box-shadow: var(--shadow-card);
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 0 4px rgba(34,197,94,0.18);
+    animation: blink 2s ease-in-out infinite;
+  }
+
+  .scroll-cue {
+    position: absolute;
+    bottom: 2.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    z-index: 1;
+  }
+  .scroll-cue .line { width: 1px; height: 28px; background: linear-gradient(var(--text-muted), transparent); animation: scrollcue 2s ease-in-out infinite; }
+
+  /* ==========================================================================
+     6. ABOUT
+     ========================================================================== */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: clamp(2rem, 5vw, 4rem);
+    align-items: start;
+  }
+  .about-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: clamp(1.5rem, 3vw, 2.25rem);
+  }
+  .about-card .file-tab {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .about-card .file-tab::before { content: '●'; color: var(--accent-green); font-size: 0.6rem; }
+  .about-list { display: flex; flex-direction: column; gap: 1rem; }
+  .about-list li { display: flex; gap: 0.75rem; font-size: 0.95rem; color: var(--text-secondary); }
+  .about-list li strong { color: var(--text-primary); font-weight: 600; }
+  .about-list .icon { color: var(--accent-glow); flex-shrink: 0; }
+
+  .about-body p { color: var(--text-secondary); font-size: 1.05rem; margin-bottom: 1.25rem; }
+  .about-body p:last-child { margin-bottom: 0; }
+  .about-body strong { color: var(--text-primary); font-weight: 600; }
+
+  /* ==========================================================================
+     7. SKILLS
+     ========================================================================== */
+  .skills-groups { display: flex; flex-direction: column; gap: 2.25rem; }
+  .skills-group-label {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--accent-glow);
+    margin-bottom: 1rem;
+    display: block;
+  }
+  .skills-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+  .skill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1.1rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    transition: transform var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), box-shadow var(--transition-fast);
+  }
+  .skill-badge:hover {
+    transform: translateY(-4px);
+    border-color: var(--accent-red);
+    background: var(--bg-elevated-hover);
+    box-shadow: var(--shadow-glow);
+  }
+  .skill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--skill-color, var(--accent-crimson)); flex-shrink: 0; }
+
+  /* ==========================================================================
+     8. PROJECTS
+     ========================================================================== */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.75rem;
+  }
+  .project-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform var(--transition-base), border-color var(--transition-base), box-shadow var(--transition-base);
+  }
+  .project-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--accent-red);
+    box-shadow: var(--shadow-glow);
+  }
+  .project-card-chrome {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.85rem 1.1rem;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  .project-card-chrome span { width: 10px; height: 10px; border-radius: 50%; background: var(--border-strong); }
+  .project-card-chrome .filename {
+    margin-left: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+  .project-card-body { padding: 1.6rem; display: flex; flex-direction: column; flex: 1; }
+  .project-title { font-size: 1.25rem; margin-bottom: 0.65rem; }
+  .project-desc { color: var(--text-secondary); font-size: 0.96rem; margin-bottom: 1.25rem; flex: 1; }
+  .project-tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+  .project-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--accent-glow);
+    background: rgba(255, 87, 87, 0.08);
+    border: 1px solid rgba(255, 87, 87, 0.22);
+    padding: 0.28rem 0.65rem;
+    border-radius: var(--radius-full);
+  }
+  .project-links { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+  .project-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    padding: 0.55rem 1rem;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-strong);
+    transition: border-color var(--transition-fast), background var(--transition-fast);
+  }
+  .project-link:hover { border-color: var(--accent-glow); background: var(--bg-elevated-hover); }
+  .project-link svg { width: 1em; height: 1em; }
+
+  /* ==========================================================================
+     9. CONTACT & FOOTER
+     ========================================================================== */
+  .contact-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: clamp(2.5rem, 6vw, 4.5rem);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .contact-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 60% 80% at 50% 0%, rgba(220,38,38,0.22), transparent);
+    pointer-events: none;
+  }
+  .contact-card h2 { font-size: clamp(1.8rem, 4vw, 2.5rem); margin-bottom: 1rem; position: relative; }
+  .contact-card p { color: var(--text-secondary); max-width: 520px; margin: 0 auto 2.25rem; font-size: 1.05rem; position: relative; }
+  .contact-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; position: relative; }
+
+  footer {
+    border-top: 1px solid var(--border-subtle);
+    padding-block: 2.25rem;
+  }
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+  }
+  .footer-copy { color: var(--text-muted); font-size: 0.85rem; font-family: var(--font-mono); }
+  .footer-socials { display: flex; gap: 0.9rem; }
+  .footer-socials a {
+    width: 38px; height: 38px;
+    display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--border-subtle);
+    border-radius: 50%;
+    color: var(--text-secondary);
+    transition: color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+  }
+  .footer-socials a:hover { color: var(--accent-glow); border-color: var(--accent-glow); transform: translateY(-3px); }
+  .footer-socials svg { width: 1.05em; height: 1.05em; }
+
+  /* Back-to-top button */
+  .back-to-top {
+    position: fixed;
+    bottom: 1.75rem;
+    right: 1.75rem;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--gradient-brand);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 24px -6px rgba(220,38,38,0.6);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity var(--transition-base), transform var(--transition-base), visibility var(--transition-base);
+    z-index: 90;
+  }
+  .back-to-top.is-visible { opacity: 1; visibility: visible; transform: translateY(0); }
+  .back-to-top:hover { transform: translateY(-3px); }
+  .back-to-top svg { width: 1.2em; height: 1.2em; }
+
+  /* ==========================================================================
+     10. SCROLL-REVEAL ANIMATION HOOKS (driven by JS IntersectionObserver)
+     ========================================================================== */
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 700ms var(--ease), transform 700ms var(--ease);
+  }
+  [data-reveal].is-revealed { opacity: 1; transform: translateY(0); }
+
+  /* Word-by-word blur-in reveal for headings — adapted from the React Bits
+     "BlurText" component. js/script.js splits each [data-blur-text] element
+     into one <span class="blur-word"> per word (numbers/gradient spans count
+     as a single "word" so nested markup like .gradient-text stays intact),
+     then adds .is-in once the heading scrolls into view. Each span gets its
+     own transition-delay set inline by the JS, which is what creates the
+     staggered typing-like reveal. */
+  .blur-word {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(-18px);
+    transition: opacity 0.5s var(--ease), filter 0.5s var(--ease), transform 0.5s var(--ease);
+  }
+  .blur-word.is-in { opacity: 1; filter: blur(0); transform: translateY(0); }
+
+  /* Full-viewport canvas that js/script.js draws red spark bursts onto for
+     every click — adapted from the React Bits "ClickSpark" component (the
+     original wraps a subtree in React; here it just listens on `document`,
+     since there's no component tree to wrap). Never intercepts clicks. */
+  #clickSparkCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(-20px, 25px); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(1.08); }
+  }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+  @keyframes wave {
+    0%, 60%, 100% { transform: rotate(0deg); }
+    10% { transform: rotate(14deg); }
+    20% { transform: rotate(-8deg); }
+    30% { transform: rotate(14deg); }
+    40% { transform: rotate(-4deg); }
+    50% { transform: rotate(10deg); }
+  }
+  @keyframes scrollcue { 0% { transform: scaleY(0); transform-origin: top; } 50% { transform: scaleY(1); transform-origin: top; } 51% { transform-origin: bottom; } 100% { transform: scaleY(0); transform-origin: bottom; } }
+
+  /* ==========================================================================
+     11. RESPONSIVE — tablet and mobile breakpoints
+     ========================================================================== */
+  @media (max-width: 900px) {
+    .hero-inner { grid-template-columns: 1fr; text-align: center; }
+    .hero-bio { margin-inline: auto; }
+    .hero-actions, .hero-facts { justify-content: center; }
+    .hero-visual { order: -1; margin-bottom: 1rem; }
+    .about-grid { grid-template-columns: 1fr; }
+    .projects-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 720px) {
+    .nav-links { 
+      position: fixed;
+      top: var(--nav-h);
+      left: 0; right: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      background: rgba(11, 15, 25, 0.98);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 1rem 1.5rem 1.75rem;
+      transform: translateY(-130%);
+      opacity: 0;
+      transition: transform var(--transition-base), opacity var(--transition-base);
+    }
+    .nav-links.is-open { transform: translateY(0); opacity: 1; }
+
+    /* Bubble-pop mobile menu items — adapted from the React Bits "BubbleMenu"
+       component. The original pops each pill in with gsap and a slight
+       rotation per item; that's recreated here with a plain CSS transition
+       (cubic-bezier(0.34, 1.56, 0.64, 1) is a standard "back-out" bounce
+       curve) plus a --bubble-rot custom property and per-item transition-delay
+       that js/script.js sets on each link so they pop in one after another. */
+    .nav-links a {
+      --bubble-rot: 0deg;
+      padding: 0.9rem 0.25rem;
+      border-bottom: none;
+      margin-bottom: 0.6rem;
+      border-radius: var(--radius-full);
+      background: var(--bg-elevated);
+      text-align: center;
+      opacity: 0;
+      transform: scale(0.4) rotate(var(--bubble-rot));
+      transition: transform 450ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 300ms ease, background 200ms ease, border-color 200ms ease;
+    }
+    .nav-links a::after { display: none; } /* the underline hover indicator is a desktop-only touch */
+    .nav-links.is-open a { opacity: 1; transform: scale(1) rotate(var(--bubble-rot)); }
+    .nav-links a:last-child { margin-bottom: 0; }
+    .nav-links a:hover,
+    .nav-links a.is-active {
+      background: var(--gradient-brand);
+      color: #fff;
+    }
+    .nav-actions .btn-secondary.desktop-only { display: none; }
+    .nav-toggle { display: flex; }
+    .status-badge { right: 2%; font-size: 0.68rem; }
+  }
+
+  @media (min-width: 721px) {
+    .mobile-only { display: none; }
+  }
+
+  @media (max-width: 560px) {
+    .avatar-wrap { width: 200px; }
+    .contact-actions { flex-direction: column; align-items: stretch; }
+    .footer-inner { flex-direction: column; text-align: center; }
+  }
